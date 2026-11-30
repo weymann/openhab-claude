@@ -38,6 +38,7 @@ In addition to the checklist, verify and report these items (same status format,
 1. **String channels:** every `String` channel is checked. If the source delivers a numeric value representing a fixed state set, a `Number` channel with an option mapping (numeric value → label) must be used instead of a raw number or string.
 1. **Channel semantics:** each channel is a value (measurement, state, command) and not a static device property. Static data (serial number, firmware version, model, hardware revision) must be a thing property, not a channel.
 1. **Semantic tags:** for each channel, a fitting semantic tag exists in the model (Point tag such as `Measurement`/`Status`/`Control`/`Setpoint` plus Property tag such as `Temperature`/`Power`) and is set in `thing-types.xml`; report channels where a suitable tag exists but is missing.
+1. **Comment length:** private methods have at most a one-line comment, public methods at most 2–3 sentences, inline comments are one line and explain the _why_. Report every violation with file and line and propose a shortened version; also flag commented-out code and comments that restate the code (see "Keep comments short" in `rules/java-coding-rules.md`).
 
 ## Coding Standards
 
