@@ -249,6 +249,31 @@ If a method doesn't fit on one screen, extract private helper methods with descr
 
 ---
 
+### Keep comments short
+
+Maintainers reject verbose comments. Comment the _why_, never the _what_.
+
+- **Private/package-private methods:** at most one line of JavaDoc, or none if the name is self-explanatory.
+- **Public/protected methods:** at most 2–3 sentences. Use `@param`/`@return` only when they add information beyond name and type.
+- **Class-level JavaDoc:** one to two sentences plus `@author`.
+- **Inline comments (`//`):** one line, only for non-obvious reasoning (workarounds, protocol quirks, threading constraints).
+- **Fields and constants:** no comment unless unit or meaning is not obvious from the name.
+- **Never:** commented-out code, changelog-style comments, ADR/ticket references in code, multi-paragraph explanations. Put these into the ADR or spec.
+- `@throws` stays mandatory where required (see "Javadoc for thrown exceptions"), in one short phrase.
+
+```java
+/** Returns the poll interval in seconds. */
+private int getPollInterval() { ... }
+
+/**
+ * Sends the command to the device and updates the channel state on success.
+ * Retries once if the connection was dropped.
+ */
+public void sendCommand(ChannelUID uid, Command cmd) { ... }
+```
+
+---
+
 ### No empty catch blocks
 
 Every `catch` block does something observable — at minimum a `logger.debug(...)` / `logger.warn(...)` explaining why the exception is considered safe to ignore.

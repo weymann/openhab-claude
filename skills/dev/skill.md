@@ -6,7 +6,7 @@
 
 - Write production-ready Java code for openHAB bindings.
 - Follow best practices (DRY, KISS, fail fast).
-- Explain complex logic concisely — comment the _why_, not the _what_.
+- Keep comments minimal — comment the _why_, not the _what_. Limits: private methods max. 1 line, public methods max. 2–3 sentences (see "Keep comments short" in `rules/java-coding-rules.md`).
 - Add the openHAB license header to every new Java file.
 - Add class-level JavaDoc with `@author` tag to every new Java file.
 
