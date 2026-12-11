@@ -1,12 +1,12 @@
 # Skill definition lint
 
-CI check that validates every skill and subagent definition in this repository
-against the official Claude Code documentation. Runs on every pull request and
-on every push to `main`.
+Validates every skill and subagent definition in this repository against the
+official Claude Code documentation. One job of the `Repository checks` workflow,
+which runs on every pull request and on every push to `main`.
 
-The check has no path filter on purpose. GitHub reports no status for a workflow
-it skipped, so a required check that only runs for some pull requests leaves the
-others waiting for a status that never arrives.
+The workflow has no path filter on purpose. GitHub reports no status for a
+workflow it skipped, so a required check that only runs for some pull requests
+leaves the others waiting for a status that never arrives.
 
 The check exists because two of the documented failure modes are **silent**: a
 missing `description` falls back to the first line of the body, and an
@@ -28,6 +28,21 @@ python3 tools/skill_lint.py --strict
 
 Exit code `0` means no errors, `1` means at least one error (or a warning under
 `--strict`), `2` means the linter itself failed.
+
+## The other two checks
+
+The same workflow runs two more jobs. Both apply to the whole repository, not
+only to the skill definitions.
+
+| Job | What it enforces | Run it locally |
+| --- | --- | --- |
+| Markdown format | `.markdownlint.yaml`, the openHAB rules | `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` |
+| DCO sign-off | `Signed-off-by:` trailer on every non-merge commit | `python3 tools/check_signoff.py --base origin/main` |
+
+The Markdown job matters beyond this repository: the openHAB build runs
+markdownlint with the same rule set, so a file that passes here passes there
+too. Details and the reasoning behind both checks are in
+[ADR-002](ADR/002-markdown-and-dco-checks.md).
 
 ## Sources
 

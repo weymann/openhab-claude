@@ -30,8 +30,8 @@ Linux CI runner.
 
 We will run a repository-local linter,
 [`tools/skill_lint.py`](../tools/skill_lint.py), on every pull request and on
-every push to `main`, as
-[`.github/workflows/skill-lint.yml`](../../.github/workflows/skill-lint.yml).
+every push to `main`, as one job of
+[`.github/workflows/repository-checks.yml`](../../.github/workflows/repository-checks.yml).
 The workflow carries no path filter, because GitHub reports no status for a
 workflow it skipped: a required check that runs only sometimes leaves the other
 pull requests waiting for a status that never arrives.

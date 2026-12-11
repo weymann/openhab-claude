@@ -1,0 +1,111 @@
+name: Repository checks
+
+# Three independent checks, each with its documented or statutory source:
+#   Skill definitions  - rules from the official Claude Code documentation
+#   Markdown format    - .markdownlint.yaml (openHAB rules)
+#   DCO sign-off       - Signed-off-by trailer on every commit
+# Rule reference: docs/skill-lint.md and docs/ADR/002-markdown-and-dco-checks.md
+
+on:
+  # No path filter: a skipped workflow reports no status, and a required check
+  # that never reports leaves the pull request waiting forever. A full run
+  # takes a few seconds, so it runs on every pull request instead.
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "20"
+  MARKDOWNLINT_VERSION: "0.24.2"
+
+jobs:
+  skills:
+    name: Skill definitions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Validate skill and subagent definitions
+        run: |
+          python3 tools/skill_lint.py \
+            --format github \
+            --summary "$RUNNER_TEMP/skill-lint.md"
+
+      - name: Publish the summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/skill-lint.md" ]; then
+            cat "$RUNNER_TEMP/skill-lint.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  markdown:
+    name: Markdown format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The same rules the openHAB build applies through its markdownlint
+      # configuration, read from .markdownlint.yaml in the repository root.
+      # Pinned: a new markdownlint release may add a rule and turn the check
+      # red without any change to this repository.
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@${{ env.MARKDOWNLINT_VERSION }} "**/*.md"
+
+  dco:
+    name: DCO sign-off
+    # Pull requests only: after a merge, main carries commits GitHub wrote,
+    # and a merge commit has no sign-off by design.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          # The full history is needed to resolve the merge base of the pull
+          # request against its target branch.
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Verify the sign-off on every commit
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          python3 tools/check_signoff.py \
+            --base "$BASE_REF" \
+            --format github \
+            --summary "$RUNNER_TEMP/dco.md"
+
+      - name: Publish the summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/dco.md" ]; then
+            cat "$RUNNER_TEMP/dco.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
