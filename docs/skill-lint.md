@@ -1,8 +1,12 @@
 # Skill definition lint
 
 CI check that validates every skill and subagent definition in this repository
-against the official Claude Code documentation. Runs on every pull request that
-touches `skills/**`, `.claude/**` or the linter itself.
+against the official Claude Code documentation. Runs on every pull request and
+on every push to `main`.
+
+The check has no path filter on purpose. GitHub reports no status for a workflow
+it skipped, so a required check that only runs for some pull requests leaves the
+others waiting for a status that never arrives.
 
 The check exists because two of the documented failure modes are **silent**: a
 missing `description` falls back to the first line of the body, and an

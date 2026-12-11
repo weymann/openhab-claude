@@ -6,21 +6,12 @@ name: Skill definition lint
 # Implementation: tools/skill_lint.py
 
 on:
+  # No path filter: a skipped workflow reports no status, and a required check
+  # that never reports leaves the pull request waiting forever. A full run
+  # takes a few seconds, so it runs on every pull request instead.
   pull_request:
-    paths:
-      - "skills/**"
-      - ".claude/**"
-      - "docs/skill-lint.md"
-      - "tools/skill_lint.py"
-      - ".github/workflows/skill-lint.yml"
   push:
     branches: [main]
-    paths:
-      - "skills/**"
-      - ".claude/**"
-      - "docs/skill-lint.md"
-      - "tools/skill_lint.py"
-      - ".github/workflows/skill-lint.yml"
   workflow_dispatch:
 
 permissions:

@@ -29,9 +29,12 @@ Linux CI runner.
 ## Decision
 
 We will run a repository-local linter,
-[`tools/skill_lint.py`](../tools/skill_lint.py), on every pull request that
-touches `skills/**`, `.claude/**` or the linter itself, as
+[`tools/skill_lint.py`](../tools/skill_lint.py), on every pull request and on
+every push to `main`, as
 [`.github/workflows/skill-lint.yml`](../../.github/workflows/skill-lint.yml).
+The workflow carries no path filter, because GitHub reports no status for a
+workflow it skipped: a required check that runs only sometimes leaves the other
+pull requests waiting for a status that never arrives.
 
 The rule set is limited to sentences that the official documentation actually
 states, each with its source recorded in [skill-lint.md](../skill-lint.md).
@@ -57,6 +60,8 @@ its own change. The path to blocking warnings is recorded in the same document.
 
 ### Negative
 
+- It runs on every pull request, including ones that only touch documentation.
+  That is the accepted price for a check that is safe to make required.
 - The rule set is date-stamped. Claude Code evolves, and a field added upstream
   shows up as a false `SK011` or `AG005` warning until the field list is
   updated.
