@@ -92,10 +92,11 @@ Claude then acts as a specialist in that role — with the matching focus and to
 | `$Writer` | Technical Writer | README, JavaDoc, explanations for the community |
 | `$Review` | PR Reviewer | Full checklist review, plus a spec-compliance check against the change's scenarios |
 | `$CopilotReview` | GitHub/Copilot Review Analyst | Find out by which criteria GitHub Copilot or an AI-assisted maintainer reviews an openHAB PR, and review against that policy |
+| `$ReviewFix` | PR Review Comment Resolver | Work through the review comments on an open PR: one comment at a time, root cause recorded, one commit per comment, severity-based verification, push only after approval |
 | `$Release` | Release Preparer | `spotless:apply` → `i18n:generate-default-translations` → `clean install`, then archive the completed change |
 | `$UIDev` | UI Widget Author | openHAB Main UI widget YAML (F7/Vue 3), JEXL expressions, charts/overlays |
 
-> `$Review` only on explicit request — it runs through the complete 44-item checklist. `$UIDev`, `$Generate` and `$CopilotReview` are used standalone, on demand — none is part of the `/pipeline` sequence below.
+> `$Review` only on explicit request — it runs through the complete 44-item checklist. `$UIDev`, `$Generate`, `$CopilotReview` and `$ReviewFix` are used standalone, on demand — none is part of the `/pipeline` sequence below.
 
 ---
 
@@ -128,6 +129,7 @@ openhab-claude/
     ├── qa/SKILL.md
     ├── writer/skill.md
     ├── copilot-review/SKILL.md
+    ├── pr-review-workflow/SKILL.md
     ├── review/skill.md
     ├── release/skill.md
     └── uidev/SKILL.md
@@ -231,6 +233,24 @@ Claude Code invokes, in order: `concept`, `spec`, `architect`, `dev`, `qa`, `wri
 ### Manual roles still work
 
 `/pipeline` is additive, not a replacement. You can still tag individual roles (`$Dev: ...`, `$QA: ...`) for one-off work without running the whole pipeline — see [The Roles](#the-roles) above.
+
+---
+
+## Resolving Review Comments
+
+After a pull request has been reviewed, `$ReviewFix` works through the review comments so that no point comes back in the next round:
+
+```text
+$ReviewFix: 12345
+```
+
+- **Find the PR** — give a full URL, just the number, or nothing (then the PR of the current branch is used). In a fork setup the PR is looked up in the upstream repository. Run `gh repo set-default openhab/openhab-addons` once in your clone so that the plain number always resolves. The PR is always shown for confirmation before work starts.
+- **Tracking file** — every comment gets an entry in `.review/PR-<nr>.md` (excluded from git) with severity, root cause, other locations with the same pattern, fix, commit, verification result, status, and a reply draft.
+- **Repeats** — resolved threads are compared with new ones. A topic that comes back is marked as a repeat, raised one severity level, and the reason the earlier fix was not enough is recorded.
+- **One commit per comment** — signed off, comments worked through one at a time from Critical to Nit. Each fix is verified critically afterwards; the higher the severity, the deeper the check (up to a reproducing test and a lifecycle/concurrency review for Critical).
+- **Push last** — nothing is pushed, replied to, or resolved on GitHub until you approve. Threads from human reviewers are left for the reviewer to resolve.
+
+Full workflow in `skills/pr-review-workflow/SKILL.md`. In Claude Code the same role is available as the `pr-review-workflow` subagent.
 
 ---
 

@@ -39,6 +39,7 @@ In addition to the checklist, verify and report these items (same status format,
 1. **Channel semantics:** each channel is a value (measurement, state, command) and not a static device property. Static data (serial number, firmware version, model, hardware revision) must be a thing property, not a channel.
 1. **Semantic tags:** for each channel, a fitting semantic tag exists in the model (Point tag such as `Measurement`/`Status`/`Control`/`Setpoint` plus Property tag such as `Temperature`/`Power`) and is set in `thing-types.xml`; report channels where a suitable tag exists but is missing.
 1. **Scope of the change** (global rule "Stay in scope" in `CLAUDE.md`): every change to existing code is needed for what was requested (by the user, the spec or a review comment). Report changes beyond that, including fail-safety added to existing code the change did not need to touch, as ⚠️ with the suggestion to remove them or to ask the user.
+1. **Comment length:** private methods have at most a one-line comment, public methods at most 2–3 sentences, inline comments are one line and explain the _why_. Report every violation with file and line and propose a shortened version; also flag commented-out code and comments that restate the code (see "Keep comments short" in `rules/java-coding-rules.md`).
 
 ## Coding Standards
 
