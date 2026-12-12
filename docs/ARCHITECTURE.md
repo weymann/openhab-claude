@@ -99,7 +99,7 @@ Roles can be combined in a single session. There is no enforced sequencing — t
 | Platform | Notes |
 |----------|-------|
 | Claude.ai Projects | Primary target. Upload `openhab-claude/` and the binding folder as Project Knowledge. |
-| Claude Code (CLI) | Works via `CLAUDE.md` auto-loading. |
+| Claude Code (CLI) | Works via `CLAUDE.md` auto-loading once `.claude`, `CLAUDE.md`, `rules/`, `skills/`, and `openhab-claude` are linked into the binding folder (see the README's pipeline setup). |
 | Open WebUI | Upload `rules/` as a Knowledge collection; paste `CLAUDE.md` as system prompt. |
 
 ---
