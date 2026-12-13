@@ -9,6 +9,12 @@
 What is the problem, requirement, or situation that makes this decision necessary?
 Describe the forces at play — technical constraints, openHAB API limitations, device behavior, etc.
 
+## Options Considered
+
+Which established patterns exist in the binding, in other bindings (path, PR) and in openHAB core, and which other options were weighed?
+For each option: precedent, pros, cons.
+If only one way exists, say so in one sentence.
+
 ## Decision
 
 What was decided?

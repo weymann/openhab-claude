@@ -200,17 +200,35 @@ Beyond manually tagging roles, this repository also ships a Claude Code subagent
 
 ### Setup
 
-Claude Code loads `.claude/agents`, `.claude/commands`, and `.claude/settings.json` relative to the project root it is started in. Since this repository is the rules framework and not a binding project itself, copy or symlink its `.claude/` folder into your actual binding project root before using it:
+Claude Code loads `.claude/agents`, `.claude/commands`, and `.claude/settings.json` relative to the project root it is started in.
+The roles also read `CLAUDE.md`, `rules/`, and `skills/` relative to that root, and they refer to templates as `openhab-claude/docs/...`.
+Since this repository is the rules framework and not a binding project itself, link all of them into the binding folder you start Claude Code in.
+With `openhab-claude` checked out next to `openhab-addons`:
 
 ```bash
-cp -r openhab-claude/.claude your-binding-project/.claude
+cd openhab-addons/bundles/org.openhab.binding.<name>
+for item in .claude CLAUDE.md rules skills; do
+  ln -s "../../../openhab-claude/$item" "$item"
+done
+ln -s ../../../openhab-claude openhab-claude
 ```
 
-Or, to keep it in sync with future updates to this repository:
+Symlinks keep the binding in sync with future updates to this repository.
+Copying works as well, but has to be repeated after every update.
+If only `.claude` is linked, the agents and `/pipeline` start, but the roles cannot find the global rules, the coding rules, the role skills, or the templates.
 
-```bash
-ln -s ../openhab-claude/.claude your-binding-project/.claude
+Keep the links out of git by adding them to `openhab-addons/.git/info/exclude`:
+
+```text
+.claude
+/bundles/*/CLAUDE.md
+/bundles/*/rules
+/bundles/*/skills
+/bundles/*/openhab-claude
 ```
+
+The bundle build runs markdownlint on every `*.md` file below the binding folder and follows these links, so a local `mvn clean install` also checks the framework files.
+Skip that check with `-Dmarkdownlint.skip=true` and lint the binding's Markdown files separately, for example with `npx markdownlint-cli2 --config ../../.github/markdownlint.yaml README.md`.
 
 ### Usage
 
