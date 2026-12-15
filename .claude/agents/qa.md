@@ -28,6 +28,7 @@ Before anything else, read `CLAUDE.md` in the project root for the global rules 
 - Does `initialize()` return fast and set a Thing status immediately?
 - Are ALL futures created in `initialize()` cancelled in `dispose()`?
 - Does the handler handle being disposed while a scheduled job is running?
+- Does every async task check "still current?" and act on it (status, resource, storage write) in one critical section, under the lock that `dispose()` and `handleRemoval()` take? Search the whole handler, not only the reported line. See "Async work and the handler lifecycle" in `rules/java-coding-rules.md`.
 
 ### Common openHAB Bugs to Catch
 
