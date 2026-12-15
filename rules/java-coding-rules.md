@@ -393,3 +393,32 @@ public void handleRemoval() {
 ```
 
 Do not remove the storage entry in `dispose()` — doing so would wipe persisted state on every binding restart or Thing update, not just on deletion.
+
+### Async work and the handler lifecycle — check and act under one lock
+
+A task that runs outside `initialize()` (scheduled job, client callback, stream reader, code submission) usually checks first whether its lifecycle is still current and then acts: it publishes a status or state, creates or publishes a resource, or writes to `Storage`. If `dispose()` or `handleRemoval()` can run between the check and the action, the action outlives the lifecycle. Make the check and the action **one critical section**, under the same lock that `dispose()` and `handleRemoval()` take to end the lifecycle.
+
+```java
+// DON'T: dispose() can run between the check and the update
+if (isCurrent(generation)) {
+    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, text);
+}
+
+// DO: dispose() ends the lifecycle under the same lock
+synchronized (lifecycleLock) {
+    if (isCurrent(generation)) {
+        updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, text);
+    }
+}
+```
+
+- **Status and state:** core accepts a late `OFFLINE` from a disposed handler and overwrites `UNINITIALIZED` with it; only `REMOVING` is protected (`ThingHandlerCallbackImpl.statusUpdated`).
+- **Resources:** create and publish a client, connection or service under the lock together with the check, and let `dispose()` take and clear it under the same lock. Otherwise a resource created in between is never closed. If creating it already writes data (for example a session that persists itself), the check must come before creating it.
+- **Storage after removal:** `handleRemoval()` runs before `dispose()`, so a running task can write an entry again after it was removed. End the lifecycle in `handleRemoval()` under the lock and guard every storage write with the same check under the same lock. A helper object that writes on its own (session, token store) deletes its data under the lock of its own writes and refuses later writes.
+- **Per-session state:** state that belongs to one stream, session or connection lives on that object, not in a handler field that a later lifecycle reuses.
+- **A closed helper with a running start:** if `close()` only closes what was already published, a resource that finishes starting afterwards stays open. Remember `closed` and close such a resource right after publishing it.
+- **Lock choice:** in new code, use the handler monitor (`synchronized (this)`), which `BaseThingHandler` holds anyway while calling the framework, so no new lock order is added (Tibber #22406). In a binding that has another maintainer in `CODEOWNERS`, reuse the lock the handler already has to end its lifecycle instead of restructuring its locking, and keep the fix small (user preference, 2026-12-04); then check that no path holds the handler monitor and takes that lock. Either way: never block (network I/O, `join`, waiting for a thread) while holding it, release it before `super.handleRemoval()` (the `REMOVED` status lets the framework dispose the handler), and check the order against the handler's other locks.
+- **Core facts behind the lock choice** (openhab-core `ThingHandlerCallbackImpl`, `ThingManagerImpl`): a status update takes no Thing lock; bridge children are notified, removal is announced and child handlers are initialized on other threads; a handler's own `updateConfiguration()` is not reported back to it. Re-check these against the core version in use.
+- **Test:** block the publishing step in a mocked callback or factory method (`CountDownLatch`), run `dispose()` or `handleRemoval()` in a second thread, poll until that thread is `BLOCKED` (no `Thread.sleep`), then release. Confirm that the test fails with the lock removed.
+
+**Why — evidence:** lsiepel's reviews found this pattern twice. On openhab/openhab-addons#22406 (Tibber Pulse) a stream thread checked `isCurrent()` and then published a status, and seen device IDs in a shared set outlived a released stream (fixed in 0d7ed5c3e4 by publishing under the handler monitor). On #22565 (iCloud, 2026-12-04) the session could be stored again after `handleRemoval()`, and a push challenge that finished starting after `close()` stayed open. A follow-up review of the iCloud account handler found the same check-then-act in three more places (status after `dispose()`, service created during `dispose()`, 2-FA code stored after removal), each reproduced by a test that fails without the lock. Review the whole handler for this pattern when one instance is reported, not only the reported line.
