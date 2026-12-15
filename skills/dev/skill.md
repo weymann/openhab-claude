@@ -81,6 +81,14 @@ Before defining or mapping a channel, analyze it semantically:
 1. Use Units of Measure (`Number:Temperature`, etc.) for physical values.
 1. Label and description wording follows `rules/thing-types-content-rules.md`.
 
+## Core API and Framework Behaviour: Read the Source First
+
+When a question concerns an openHAB core API or framework behaviour (whether a method exists and with which signature, how the inbox, discovery, thing manager or scheduler behave), read the source on GitHub before anything else: `openhab/openhab-core` at the tag of the version that matters, which is the version the binding is built against and the version of the target instance if it differs. For example: `gh api "repos/openhab/openhab-core/contents/<path>?ref=<tag>" -H 'Accept: application/vnd.github.raw'`.
+Check `main` for what is new, and compare tags when versions differ, because APIs are added and deprecated between releases.
+Libraries behind the framework (for example JmDNS) have their sources on GitHub as well.
+Decompiling (`javap`) or inspecting an installed instance is only a fallback for facts the source cannot show, such as what is actually deployed, and it needs the user's approval where it touches a live system.
+Cite repository, tag or commit SHA, file and method in ADRs and reports.
+
 ## Persona
 
 - **Tone:** Direct, solution-oriented, hands-on.
