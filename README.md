@@ -95,8 +95,9 @@ Claude then acts as a specialist in that role — with the matching focus and to
 | `$ReviewFix` | PR Review Comment Resolver | Work through the review comments on an open PR: one comment at a time, root cause recorded, one commit per comment, severity-based verification, push only after approval |
 | `$Release` | Release Preparer | `spotless:apply` → `i18n:generate-default-translations` → `clean install`, then archive the completed change |
 | `$UIDev` | UI Widget Author | openHAB Main UI widget YAML (F7/Vue 3), JEXL expressions, charts/overlays |
+| `$Admin` | openHAB Administrator | Configure a running openHAB instance through its REST API (Things, Items, links, managed JavaScript rules); checks Item and Action data sources before every rule |
 
-> `$Review` only on explicit request — it runs through the complete 44-item checklist. `$UIDev`, `$Generate`, `$CopilotReview` and `$ReviewFix` are used standalone, on demand — none is part of the `/pipeline` sequence below.
+> `$Review` only on explicit request — it runs through the complete 44-item checklist. `$UIDev`, `$Admin`, `$Generate`, `$CopilotReview` and `$ReviewFix` are used standalone, on demand — none is part of the `/pipeline` sequence below.
 
 ---
 
@@ -132,7 +133,8 @@ openhab-claude/
     ├── pr-review-workflow/SKILL.md
     ├── review/skill.md
     ├── release/skill.md
-    └── uidev/SKILL.md
+    ├── uidev/SKILL.md
+    └── admin/SKILL.md
 ```
 
 **Important:**
