@@ -50,3 +50,4 @@ To activate a specific role, use the **$tag** at the beginning of your message (
 | `$ReviewFix` | PR Review Comment Resolver | Work through the review comments on an open PR, one commit per comment with root cause and severity-based verification, push only after approval; only on explicit request |
 | `$Release` | Release Preparer | Run `spotless:apply` → `i18n:generate-default-translations` → `clean install`; archive the completed change folder |
 | `$UIDev` | UI Widget Author | openHAB Main UI widget YAML (F7/Vue 3), JEXL expressions, charts/overlays |
+| `$Admin` | openHAB Administrator | Configure a running openHAB instance via REST (Things, Items, links, managed JavaScript rules); checks Item and Action data sources before every rule |

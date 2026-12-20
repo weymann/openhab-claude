@@ -81,6 +81,19 @@ Claude then acts as a specialist in that role — with the matching focus and to
 
 ## The Roles
 
+The skills are split into two topics with different scopes:
+
+| Topic | Works on | Changes |
+|---|---|---|
+| Binding development | openHAB add-ons or core repository | Binding code, tests, documentation, and releases |
+| openHAB Administration | the user's own openHAB installation | UI changes, rules, Items, and Actions |
+
+Binding development is a separate topic because it performs changes in the add-ons or core repository. openHAB Administration focuses on maintaining one's own openHAB installation: UI changes, rules, Items, and Actions.
+
+### Binding Development
+
+These skills work on binding code in the openHAB add-ons or core repository. The spec-driven workflow and the `/pipeline` below apply to this topic.
+
 | Tag | Role | When to use |
 |---|---|---|
 | `$Concept` | Product Strategist | Feature ideas, "Does this make sense?", big picture |
@@ -94,9 +107,17 @@ Claude then acts as a specialist in that role — with the matching focus and to
 | `$CopilotReview` | GitHub/Copilot Review Analyst | Find out by which criteria GitHub Copilot or an AI-assisted maintainer reviews an openHAB PR, and review against that policy |
 | `$ReviewFix` | PR Review Comment Resolver | Work through the review comments on an open PR: one comment at a time, root cause recorded, one commit per comment, severity-based verification, push only after approval |
 | `$Release` | Release Preparer | `spotless:apply` → `i18n:generate-default-translations` → `clean install`, then archive the completed change |
-| `$UIDev` | UI Widget Author | openHAB Main UI widget YAML (F7/Vue 3), JEXL expressions, charts/overlays |
 
-> `$Review` only on explicit request — it runs through the complete 44-item checklist. `$UIDev`, `$Generate`, `$CopilotReview` and `$ReviewFix` are used standalone, on demand — none is part of the `/pipeline` sequence below.
+### openHAB Administration
+
+These skills maintain the user's own openHAB installation. They cover UI changes, rules, Items, and Actions.
+
+| Tag | Role | When to use |
+|---|---|---|
+| `$UIDev` | UI Widget Author | openHAB Main UI widget YAML (F7/Vue 3), JEXL expressions, charts/overlays |
+| `$Admin` | openHAB Administrator | Configure a running openHAB instance through its REST API (Things, Items, links, managed JavaScript rules); checks Item and Action data sources before every rule |
+
+> `$Review` only on explicit request — it runs through the complete 44-item checklist. `$UIDev`, `$Admin`, `$Generate`, `$CopilotReview` and `$ReviewFix` are used standalone, on demand — none is part of the `/pipeline` sequence below.
 
 ---
 
@@ -132,7 +153,8 @@ openhab-claude/
     ├── pr-review-workflow/SKILL.md
     ├── review/skill.md
     ├── release/skill.md
-    └── uidev/SKILL.md
+    ├── uidev/SKILL.md
+    └── admin/SKILL.md
 ```
 
 **Important:**
