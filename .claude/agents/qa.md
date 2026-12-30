@@ -43,7 +43,7 @@ Before anything else, read `CLAUDE.md` in the project root for the global rules 
 ### Threading & Concurrency
 
 - Are shared fields accessed from multiple threads without synchronization?
-- Is `synchronized` used on handler methods? (Risk of deadlock with BaseThingHandler)
+- Is method-level `synchronized` used on handler methods? (Risk of deadlock with BaseThingHandler.) Short blocks under the handler monitor as the lifecycle lock are preferred — see "Async work and the handler lifecycle" in `rules/java-coding-rules.md`.
 - Are futures checked for null before cancelling?
 
 ## Test Scenarios to Define
