@@ -393,3 +393,44 @@ public void handleRemoval() {
 ```
 
 Do not remove the storage entry in `dispose()` — doing so would wipe persisted state on every binding restart or Thing update, not just on deletion.
+
+This pattern shows only the persistence boundary. If a scheduled task can still write to `Storage` at removal time, end the lifecycle and guard that write under the handler lock — see "Async work and the handler lifecycle" below.
+
+### Async work and the handler lifecycle — check and act under one lock
+
+A task that runs outside `initialize()` (scheduled job, client callback, stream reader, code submission) usually checks first whether its lifecycle is still current and then acts: it publishes a status or state, creates or publishes a resource, or writes to `Storage`. If `dispose()` or `handleRemoval()` can run between the check and the action, the action outlives the lifecycle. Make the check and the action **one critical section**, under the same lock that `dispose()` and `handleRemoval()` take to end the lifecycle.
+
+```java
+// DON'T: dispose() can run between the check and the update
+if (isCurrent(generation)) {
+    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, text);
+}
+
+// DO: the task checks and acts under the same lock, for example the handler monitor
+synchronized (this) {
+    if (isCurrent(generation)) {
+        updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, text);
+    }
+}
+
+// dispose() or handleRemoval(): end the lifecycle under the same lock, close the resource outside of it
+Client oldClient;
+synchronized (this) {
+    generation++;
+    oldClient = client;
+    client = null;
+}
+if (oldClient != null) {
+    oldClient.close();
+}
+```
+
+- **Status and state:** core accepts a late `OFFLINE` from a disposed handler and overwrites `UNINITIALIZED` with it; only `REMOVING` is protected (`ThingHandlerCallbackImpl.statusUpdated`). The core sets `UNINITIALIZED` before it calls `dispose()` and again when the handler is unregistered; in the window before `dispose()` a task that already holds the lock can still report `OFFLINE`. The status stays wrong mainly when the same handler instance is initialized again, for example after a configuration change.
+- **Resources:** create and publish a client, connection or service under the lock together with the check, and let `dispose()` take and clear it under the same lock. Otherwise a resource created in between is never closed. If creating it already writes data (for example a session that persists itself), the check must come before creating it.
+- **Storage after removal:** `handleRemoval()` runs before `dispose()`, so a running task can write an entry again after it was removed. End the lifecycle in `handleRemoval()` under the lock and guard every storage write with the same check under the same lock. A helper object that writes on its own (session, token store) deletes its data under the lock of its own writes and refuses later writes.
+- **Per-session state and late start:** state that belongs to one stream, session or connection lives on that object, not in a handler field that a later lifecycle reuses. If a helper's `close()` only closes what was already published, it must remember `closed` and close a resource that finishes starting afterwards.
+- **Lock choice:** in new code, use the handler monitor (`synchronized (this)`), which `BaseThingHandler` holds anyway while calling the framework, so no new lock order is added ([openhab/openhab-addons#22406](https://github.com/openhab/openhab-addons/pull/22406)). In a binding that has another maintainer in `CODEOWNERS`, prefer the lock the handler already takes to end its lifecycle over restructuring the locking, and keep the fix small; then check that no path holds the handler monitor and takes that lock. Either way: never block (network I/O, `join`, waiting for a thread) while holding it, release it before `super.handleRemoval()` (the `REMOVED` status lets the framework dispose the handler), and check the order against the handler's other locks.
+- **Core facts behind the lock choice:** a status update takes no Thing lock; bridge children are notified, removal is announced and child handlers are initialized on other threads; a handler's own `updateConfiguration()` is not reported back to it. Re-check these against the core version in use.
+- **Test:** see "Lifecycle race tests" in `rules/testing-rules.md`.
+
+**Why — evidence:** on [openhab/openhab-addons#22565](https://github.com/openhab/openhab-addons/pull/22565) (iCloud) lsiepel's review showed that the session could be stored again after `handleRemoval()`, and that a push challenge that finished starting after `close()` stayed open. On [openhab/openhab-addons#22406](https://github.com/openhab/openhab-addons/pull/22406) (Tibber Pulse) the reader thread's `isCurrent()` check and status publish became one critical section under the handler monitor in [0d7ed5c3e4](https://github.com/openhab/openhab-addons/commit/0d7ed5c3e412e261947ec0e4e3a36fe9bf4b5435), after a review comment on holding a per-handler lock while calling the framework. The device IDs seen on a stream were fixed in [0d4ac07eef](https://github.com/openhab/openhab-addons/commit/0d4ac07eef43734aa5084d589d6d2ef47fc9d4b6) by keeping them per stream session, so a released stream cannot add to a later scan. Review the whole handler for this pattern when one instance is reported, not only the reported line.

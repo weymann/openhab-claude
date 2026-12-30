@@ -96,6 +96,14 @@ assertEquals(ThingStatus.ONLINE, thing.getStatus());
 
 ---
 
+## Lifecycle race tests — prove the lock
+
+When an async handler task checks its lifecycle and then publishes a status, creates a resource or writes `Storage`, test that the lifecycle call waits for it. Hold the publish step with a `CountDownLatch` in a mocked callback or factory method, call `dispose()` or `handleRemoval()` from a second thread, and poll with a deadline until that thread is `Thread.State.BLOCKED` (no `Thread.sleep`). Release the latch, join the threads, and assert that no status, resource or storage write happened after the lifecycle ended. Confirm that the test fails with the lifecycle lock removed.
+
+See "Async work and the handler lifecycle" in `rules/java-coding-rules.md`.
+
+---
+
 ## Mandatory edge-case checklist for API clients
 
 Every test class for an HTTP/API client (`*ApiClient`, `*Connection`, etc.) must cover at minimum:

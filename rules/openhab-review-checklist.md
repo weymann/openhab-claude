@@ -61,7 +61,7 @@
  1. On `InterruptedException` or `InterruptedIOException`: return from method ASAP (unless in binding-managed thread)
  1. Created threads declared as daemon: `Thread.setDaemon(true)`
  1. Created threads named via `Thread.setName()` or constructor
- 1. `synchronized` on Handler methods reviewed carefully (risk of deadlock with parent class)
+ 1. `synchronized` on Handler methods reviewed carefully (risk of deadlock with parent class); short blocks under the handler monitor as the lifecycle lock are preferred (see "Async work and the handler lifecycle" in `rules/java-coding-rules.md`)
  1. Cancelling a `Future`: no need to check if already cancelled
 
 ## Static Analysis
